@@ -68,7 +68,7 @@ def test_matching_and_scoring_are_pure_and_deterministic():
     profile = SimpleNamespace(
         title_only=False,
         keywords=["resident evil"],
-        excluded_terms=["replica"],
+        excluded_terms=["replica"], conditions=[],
         listed_since=None,
         currency="EUR",
         price_min=None,

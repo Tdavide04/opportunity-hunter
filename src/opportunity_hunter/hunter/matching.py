@@ -29,8 +29,9 @@ def contains_phrase(normalized_text: str, phrase: str) -> bool:
 
 def match(listing: Listing, profile: SearchProfile) -> MatchResult:
     """Keywords (any, whole words; title only if the profile says so), Excluded Terms (whole words, title),
-    price range and minimum publication date. A price that is not comparable (missing, on request, other
-    currency) does not discard the Listing: scoring penalises it instead.
+    accepted conditions (none = any; an unknown condition is not accepted), price range and minimum publication date.
+    A price that is not comparable (missing, on request, other currency) does not discard the Listing: scoring
+    penalises it instead.
     """
     title = normalize(listing.title)
     searchable = title if profile.title_only else title + normalize(listing.description)
@@ -40,6 +41,7 @@ def match(listing: Listing, profile: SearchProfile) -> MatchResult:
     listed_since = "unknown" if listing.published_at is None else (
         "too_old" if profile.listed_since and listing.published_at.date() < profile.listed_since else "ok"
     )
+    condition = "ok" if not profile.conditions or listing.condition in profile.conditions else "not_accepted"
     cost = known_cost(listing, profile)
     reasons = {
         "total_cost": f"{cost:.2f}" if cost is not None else None,  # certain minimum: price + fees (+ shipping if known)
@@ -49,8 +51,9 @@ def match(listing: Listing, profile: SearchProfile) -> MatchResult:
         "excluded": excluded,
         "price": price,
         "listed_since": listed_since,
+        "condition": condition,
     }
-    matched = bool(keywords) and not excluded and price not in ("below_min", "above_max") and listed_since != "too_old"
+    matched = bool(keywords) and not excluded and condition == "ok" and price not in ("below_min", "above_max") and listed_since != "too_old"
     return MatchResult(matched=matched, reasons=reasons)
 
 

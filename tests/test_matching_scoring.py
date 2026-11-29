@@ -16,7 +16,7 @@ NOW = datetime(2026, 11, 21, 12, 0, tzinfo=UTC)
 
 def profile(**overrides) -> SearchProfile:
     fields = dict(
-        name="RE", keywords=["Resident Evil", "Biohazard"], title_only=False, excluded_terms=["cover", "replica"],
+        name="RE", keywords=["Resident Evil", "Biohazard"], title_only=False, excluded_terms=["cover", "replica"], conditions=[],
         price_min=None, price_max=Decimal("25.00"), price_target=Decimal("15.00"), currency="EUR", listed_since=None, score_threshold=0,
     )
     return SearchProfile(**{**fields, **overrides})
@@ -65,6 +65,11 @@ def listing(**overrides) -> Listing:
         ({"price_amount": Decimal("20.00"), "fees_amount": Decimal("5.50")}, {}, False),  # 25.50 > 25 even before shipping
         ({"price_amount": Decimal("20.00"), "fees_amount": Decimal("1.50")}, {}, True),  # 21.50 + unknown shipping: maybe
         ({"price_amount": Decimal("20.00"), "shipping_status": "pickup_only"}, {}, True),
+        # accepted conditions: a sealed-only profile keeps "new" and drops the rest, unknown included
+        ({"condition": "new"}, {"conditions": ["new"]}, True),
+        ({"condition": "like_new"}, {"conditions": ["new"]}, False),
+        ({"condition": None}, {"conditions": ["new"]}, False),
+        ({"condition": "fair"}, {"conditions": []}, True),
     ],
 )
 def test_matching_rules(listing_fields, profile_fields, matched):
@@ -77,6 +82,7 @@ def test_match_reasons_explain_the_decision():
     assert result.reasons["keywords"] == ["Resident Evil"]
     assert result.reasons["excluded"] == ["replica"]
     assert result.reasons["price"] == "above_max"
+    assert match(listing(condition="good"), profile(conditions=["new"])).reasons["condition"] == "not_accepted"
 
     ok = match(listing(price_status="missing", price_amount=None), profile()).reasons
     assert (ok["keywords_in_title"], ok["excluded"], ok["price"], ok["listed_since"]) == (True, [], "unknown", "ok")
