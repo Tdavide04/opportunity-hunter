@@ -27,8 +27,13 @@ def contains_phrase(normalized_text: str, phrase: str) -> bool:
     return words.strip() != "" and words in normalized_text
 
 
+# shortcut: only the platform attribute counts as title text; add codes here when a profile needs another one
+TITLE_ATTRIBUTES = ("video_game_platform",)
+
+
 def match(listing: Listing, profile: SearchProfile) -> MatchResult:
-    """Keywords (any, whole words; title only if the profile says so), Excluded Terms (whole words, title),
+    """Keywords (any, whole words; title only if the profile says so), Excluded Terms (whole words, title and the
+    platform read from the item page; the "anywhere" ones also in the description),
     accepted conditions (none = any; an unknown condition is not accepted), price range and minimum publication date.
     A price that is not comparable (missing, on request, other currency) does not discard the Listing: scoring
     penalises it instead.
@@ -36,7 +41,11 @@ def match(listing: Listing, profile: SearchProfile) -> MatchResult:
     title = normalize(listing.title)
     searchable = title if profile.title_only else title + normalize(listing.description)
     keywords = [k for k in profile.keywords if contains_phrase(searchable, k)]
-    excluded = [t for t in profile.excluded_terms if contains_phrase(title, t)]
+    attributes = listing.attributes or {}
+    tagged = title + normalize(" ".join(attributes.get(code, "") for code in TITLE_ATTRIBUTES))
+    everywhere = tagged + normalize(listing.description)
+    excluded = [t for t in profile.excluded_terms if contains_phrase(tagged, t)]
+    excluded += [t for t in profile.excluded_anywhere or [] if contains_phrase(everywhere, t) and t not in excluded]
     price = price_position(listing, profile)
     listed_since = "unknown" if listing.published_at is None else (
         "too_old" if profile.listed_since and listing.published_at.date() < profile.listed_since else "ok"

@@ -63,12 +63,12 @@ def test_matching_and_scoring_are_pure_and_deterministic():
         shipping_status="known",
         shipping_amount=Decimal("2.99"),
         fees_amount=None,
-        published_at=None,
+        published_at=None, attributes={},
     )
     profile = SimpleNamespace(
         title_only=False,
         keywords=["resident evil"],
-        excluded_terms=["replica"], conditions=[],
+        excluded_terms=["replica"], excluded_anywhere=[], conditions=[],
         listed_since=None,
         currency="EUR",
         price_min=None,

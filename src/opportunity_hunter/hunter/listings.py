@@ -23,6 +23,7 @@ class PageCounts:
     updated: int
     unchanged: int
     changed: list[Listing] = field(default_factory=list)  # new or updated: always (re-)evaluated
+    created: list[Listing] = field(default_factory=list)  # first seen on this page
     seen: list[Listing] = field(default_factory=list)  # every Listing on the page
     price_drops: dict[int, Decimal] = field(default_factory=dict)  # listing id -> previous amount, for prices that went down
     promoted: set[int] = field(default_factory=set)  # Legacy Seen Listings completed by this page: never notified
@@ -43,6 +44,7 @@ def upsert_page(uow: UnitOfWork, marketplace: str, candidates: list[ListingCandi
     known = uow.listings.lock_known(marketplace, by_id)
     new = updated = unchanged = 0
     changed: list[Listing] = []
+    created: list[Listing] = []
     seen: list[Listing] = []
     price_drops: dict[int, Decimal] = {}
     promoted: set[int] = set()
@@ -52,6 +54,7 @@ def upsert_page(uow: UnitOfWork, marketplace: str, candidates: list[ListingCandi
         if listing is None:
             listing = Listing(marketplace=marketplace, external_id=external_id, first_seen_at=now)
             uow.listings.add(listing)
+            created.append(listing)
             new += 1
         elif listing.content_hash == digest and listing.origin == "acquired":
             unchanged += 1
@@ -68,6 +71,8 @@ def upsert_page(uow: UnitOfWork, marketplace: str, candidates: list[ListingCandi
                 if _is_drop(previous, current) and listing.price_amount is not None:
                     price_drops[listing.id] = listing.price_amount
             for name in CANONICAL_FIELDS:
+                if name == "description" and candidate.description is None:
+                    continue  # a list page without descriptions keeps the one read from the item page
                 setattr(listing, name, getattr(candidate, name))
             listing.raw_payload = candidate.raw_payload
             listing.content_hash = digest
@@ -77,7 +82,7 @@ def upsert_page(uow: UnitOfWork, marketplace: str, candidates: list[ListingCandi
         listing.last_seen_run_id = run_id
         listing.availability = "active"
     uow.flush()  # assign ids to new Listings before they are evaluated
-    return PageCounts(new=new, updated=updated, unchanged=unchanged, changed=changed, seen=seen, price_drops=price_drops, promoted=promoted)
+    return PageCounts(new=new, updated=updated, unchanged=unchanged, changed=changed, created=created, seen=seen, price_drops=price_drops, promoted=promoted)
 
 
 def _is_drop(previous: tuple, current: tuple) -> bool:

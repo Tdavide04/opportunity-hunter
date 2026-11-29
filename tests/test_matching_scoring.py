@@ -70,6 +70,12 @@ def listing(**overrides) -> Listing:
         ({"condition": "like_new"}, {"conditions": ["new"]}, False),
         ({"condition": None}, {"conditions": ["new"]}, False),
         ({"condition": "fair"}, {"conditions": []}, True),
+        # the platform read from the item page counts as title text for exclusions; "anywhere" terms see the description
+        ({"title": "Resident Evil 0", "attributes": {"video_game_platform": "Nintendo GameCube"}}, {"excluded_terms": ["gamecube"]}, False),
+        ({"title": "Resident Evil 0", "attributes": {"status": "Nintendo GameCube"}}, {"excluded_terms": ["gamecube"]}, True),
+        ({"description": "jeu complet, version française"}, {"excluded_anywhere": ["version francaise"]}, False),
+        ({"description": "jeu complet"}, {}, True),  # plain Excluded Terms still look at the title only
+        ({"title": "Jeu Resident Evil 4"}, {"excluded_anywhere": ["jeu"]}, False),
     ],
 )
 def test_matching_rules(listing_fields, profile_fields, matched):

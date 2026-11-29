@@ -67,3 +67,44 @@ def test_pickup_only_unknown_and_foreign_currency():
     foreign = listing("f")
     apply_pricing(foreign, ItemPricing("known", shipping_amount=Decimal("15.00"), currency="PLN"))
     assert foreign.shipping_status == "unknown"
+
+
+# --- item details of new Listings ------------------------------------------------------------
+
+from opportunity_hunter.adapter import ItemDetails  # noqa: E402
+from opportunity_hunter.hunter.pricing import complete_details  # noqa: E402
+
+DETAILS = ItemDetails(QUOTE, "Gioco per GameCube, PAL ITA", {"video_game_platform": "Nintendo GameCube"})
+
+
+class DetailsSource(Source):
+    def item_details(self, params, external_id):
+        self.calls.append((params, external_id))
+        outcome = self.outcomes.get(external_id, DETAILS)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+
+def test_new_listings_get_description_attributes_and_prices_wanted_first():
+    unwanted, wanted = listing("1", title="Lotto giochi"), listing("2")
+    source = DetailsSource()
+    assert complete_details(source, {}, [unwanted, wanted], [PROFILE], limit=10) == {"1", "2"}
+    assert [call[1] for call in source.calls] == ["2", "1"]
+    assert (unwanted.description, unwanted.attributes, unwanted.shipping_status) == (DETAILS.description, DETAILS.attributes, "known")
+
+
+def test_details_respect_the_limit_and_pricing_skips_what_was_read():
+    listings = [listing(str(i)) for i in range(3)]
+    source = DetailsSource({"0": ItemDetails(ItemPricing("unknown"))})
+    read = complete_details(source, {}, listings, [PROFILE], limit=2)
+    assert read == {"0", "1"}
+    assert complete_pricing(source, {}, listings, [PROFILE], limit=5, already_read=read) == 1  # only "2": "0" was read, shipping unknown
+    assert [call[1] for call in source.calls] == ["0", "1", "2"]
+
+
+def test_details_errors_skip_or_stop():
+    listings = [listing("gone"), listing("busy"), listing("after")]
+    source = DetailsSource({"gone": PermanentMarketplaceError("HTTP 404", status=404), "busy": TransientMarketplaceError("HTTP 429")})
+    assert complete_details(source, {}, listings, [PROFILE], limit=10) == {"gone", "busy"}
+    assert listings[2].attributes is None
