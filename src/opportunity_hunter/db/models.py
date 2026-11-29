@@ -58,6 +58,7 @@ class SearchProfile(Base):
         CheckConstraint("score_threshold BETWEEN 0 AND 100", name="score_threshold_range"),
         CheckConstraint("cardinality(keywords) > 0", name="has_keywords"),
         CheckConstraint(_in("status", PROFILE_STATUSES), name="status"),
+        CheckConstraint(f"conditions <@ ARRAY[{', '.join(repr(c) for c in CONDITIONS)}]::text[]", name="conditions"),
     )
 
     id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
@@ -66,6 +67,7 @@ class SearchProfile(Base):
     title_only: Mapped[bool] = mapped_column(default=False)
     category: Mapped[str | None] = mapped_column(Text)
     excluded_terms: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    conditions: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")  # accepted Listing conditions; empty = any
     price_min: Mapped[Decimal | None] = mapped_column(Money)
     price_max: Mapped[Decimal | None] = mapped_column(Money)
     price_target: Mapped[Decimal | None] = mapped_column(Money)
