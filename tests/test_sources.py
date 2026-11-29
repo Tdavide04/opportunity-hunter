@@ -181,6 +181,10 @@ def test_real_vinted_item_pricing_through_the_adapter():
     with pytest.raises(PermanentMarketplaceError) as exc:
         source.item_pricing(params, "404")
     assert exc.value.status == 404
+    details = source.item_details(params, "9000000001")
+    assert details.pricing == ItemPricing("known", Decimal("4.99"), Decimal("1.35"), "EUR")
+    assert details.attributes["video_game_platform"] == "Nintendo GameCube"
+    assert details.description is not None and "Game Cube JP" in details.description
 
 
 def test_real_subito_scanner_errors_through_the_adapter():

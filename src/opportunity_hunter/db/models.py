@@ -67,6 +67,7 @@ class SearchProfile(Base):
     title_only: Mapped[bool] = mapped_column(default=False)
     category: Mapped[str | None] = mapped_column(Text)
     excluded_terms: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
+    excluded_anywhere: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")  # also checked in the description
     conditions: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")  # accepted Listing conditions; empty = any
     price_min: Mapped[Decimal | None] = mapped_column(Money)
     price_max: Mapped[Decimal | None] = mapped_column(Money)
@@ -190,6 +191,8 @@ class Listing(Base):
     origin: Mapped[str] = mapped_column(Text, server_default="acquired")
     content_hash: Mapped[str | None] = mapped_column(Text)
     raw_payload: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    # from the item page (Vinted), by code: e.g. {"video_game_platform": "Nintendo GameCube"}
+    attributes: Mapped[dict[str, str]] = mapped_column(JSONB, server_default="{}")
 
 
 class Match(Base):

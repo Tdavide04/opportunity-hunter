@@ -2,8 +2,8 @@
 # The install itself comes from pyproject.toml; tests/test_external.py fails if the two disagree.
 name = "vinted-scanner"
 repository = "https://github.com/Tdavide04/vinted-scanner"
-rev = "788630e54063f9cd9c10f0d4270af77ce039272d"
-version = "0.3.0"
+rev = "16f3fe62e33f290d54e73ccdf0bda9f40bbcc469"
+version = "0.4.0"
 license = "GPL-3.0-only"
 extra = "vinted"
 used_by = "opportunity_hunter.sources.vinted"

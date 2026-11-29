@@ -72,6 +72,25 @@ class ItemPricing:
     currency: str | None = None
 
 
+@dataclass(frozen=True)
+class ItemDetails:
+    """What an item page adds to a list page: prices, the seller's description and attributes by code
+    (e.g. ``{"video_game_platform": "Nintendo GameCube"}``)."""
+
+    pricing: ItemPricing
+    description: str | None = None
+    attributes: dict[str, str] = field(default_factory=dict)
+
+
+@runtime_checkable
+class DetailsSource(Protocol):
+    """Optional port of an adapter whose list pages lack the description (Vinted): reads one item page on demand."""
+
+    def item_details(self, params: dict[str, Any], external_id: str) -> ItemDetails:
+        """One item page for a listing of a query with these params. Raises only Transient/PermanentMarketplaceError."""
+        ...
+
+
 @runtime_checkable
 class PricingSource(Protocol):
     """Optional port of an adapter whose list pages lack shipping (Vinted): prices one listing on demand."""

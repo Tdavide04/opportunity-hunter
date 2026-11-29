@@ -1,7 +1,7 @@
 """Adapter from standalone Vinted Scanner (optional extra `vinted`, GPL-3.0-only) to the OH source port."""
 from typing import Any
 
-from opportunity_hunter.adapter import ItemPricing, Page
+from opportunity_hunter.adapter import ItemDetails, ItemPricing, Page
 from opportunity_hunter.sources.common import load_scanner, to_page, translate_errors
 
 TRANSIENT, PERMANENT = "TransientVintedError", "PermanentVintedError"
@@ -26,6 +26,13 @@ class VintedSourceAdapter:
         """Shipping and buyer protection from the item page: the catalogue list has no shipping."""
         priced = translate_errors(lambda: self.scanner.item_pricing(params["domain"], external_id), TRANSIENT, PERMANENT)
         return ItemPricing(priced.shipping_status, priced.shipping_amount, priced.fees_amount, priced.currency)
+
+    def item_details(self, params: dict[str, Any], external_id: str) -> ItemDetails:
+        """Prices, description and attributes (platform, ...) from the item page, in the same single request."""
+        found = translate_errors(lambda: self.scanner.item_details(params["domain"], external_id), TRANSIENT, PERMANENT)
+        priced = found.pricing
+        pricing = ItemPricing(priced.shipping_status, priced.shipping_amount, priced.fees_amount, priced.currency)
+        return ItemDetails(pricing, found.description, dict(found.attributes))
 
     # filter discovery, for applications that help users build Vinted queries
     def search_catalogs(self, domain: str, text: str) -> list[dict[str, str]]:

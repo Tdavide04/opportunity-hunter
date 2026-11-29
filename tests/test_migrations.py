@@ -58,10 +58,11 @@ def test_oh0002_adds_relevance_deal_and_dismiss_reason(empty_engine: Engine) -> 
     migrations.adopt_existing(empty_engine)
     migrations.upgrade(empty_engine)
     with empty_engine.connect() as connection:
-        assert migrations.current_revision(connection) == "oh0003"
+        assert migrations.current_revision(connection) == "oh0004"
         assert {"relevance", "deal"} <= {c["name"] for c in inspect(connection).get_columns("match")}
         assert "dismiss_reason" in {c["name"] for c in inspect(connection).get_columns("opportunity")}
-        assert "conditions" in {c["name"] for c in inspect(connection).get_columns("search_profile")}
+        assert {"conditions", "excluded_anywhere"} <= {c["name"] for c in inspect(connection).get_columns("search_profile")}
+        assert "attributes" in {c["name"] for c in inspect(connection).get_columns("listing")}
 
 
 def test_models_match_the_migrations(empty_engine: Engine) -> None:
